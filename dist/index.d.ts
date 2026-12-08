@@ -17,6 +17,7 @@ export { globalUniforms } from './core/uniforms';
 export { PingPongBuffer } from './utils/PingPongBuffer';
 export { blit } from './utils/blit';
 export { createDataTexture } from './utils/texture';
+export { supportsFloatLinear } from './utils/floatTargets';
 export { computeTextureSize, createInstancedUvBuffer } from './utils/particle';
 export { perlin2D, perlin3D, fbm2D, fbm3D, ridged2D, domainWarp2D, seededRandom, } from './utils/noise';
 export { createNoisePositionTexture, createSpiralPositionTexture, createClusterPositionTexture, createWavePositionTexture, createScreenSpacePositionTexture, createPositionTextureFromArray, createNormalTextureFromArray, } from './utils/positionTextures';

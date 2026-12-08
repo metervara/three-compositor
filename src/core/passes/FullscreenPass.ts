@@ -14,6 +14,7 @@ import {
 import type { WebGLRenderer, Texture } from "three";
 import { createQuad } from "../../mesh/quad";
 import { blit } from "../../utils/blit";
+import { resolveFloatTargetOptions } from "../../utils/floatTargets";
 import type { Pass, PassOptions, RendererInfo } from "../../types";
 
 export class FullscreenPass implements Pass {
@@ -23,6 +24,7 @@ export class FullscreenPass implements Pass {
   public outputTarget: WebGLRenderTarget | null = null;
 
   private material!: ShaderMaterial;
+  private renderer: WebGLRenderer | undefined;
 
   public opts: PassOptions;
 
@@ -32,6 +34,7 @@ export class FullscreenPass implements Pass {
 
   init(info: RendererInfo) {
     const { renderer } = info;
+    this.renderer = renderer;
     const {
       outputTarget,
       rtSize,
@@ -50,16 +53,7 @@ export class FullscreenPass implements Pass {
       this.outputTarget = outputTarget;
     } else if (rtSize) {
       const { width, height } = rtSize;
-      this.outputTarget = new WebGLRenderTarget(width, height, {
-        minFilter: LinearFilter,
-        magFilter: LinearFilter,
-        wrapS: ClampToEdgeWrapping,
-        wrapT: ClampToEdgeWrapping,
-        format: RGBAFormat,
-        type: FloatType,
-        depthBuffer: false,
-        stencilBuffer: false,
-      });
+      this.outputTarget = this.createTarget(width, height);
     } else {
       this.outputTarget = null;
     }
@@ -143,6 +137,29 @@ export class FullscreenPass implements Pass {
     return this.outputTarget ? this.outputTarget.texture : null;
   }
 
+  // Float + linear (smooth up/down-sampling for post-processing). On devices
+  // without OES_texture_float_linear (iOS) this falls back to HalfFloat +
+  // linear, since float + linear would read as 0 there. For texel-exact float
+  // data, pass your own `outputTarget` (e.g. a ping-pong target).
+  private createTarget(width: number, height: number): WebGLRenderTarget {
+    const params = resolveFloatTargetOptions(
+      {
+        minFilter: LinearFilter,
+        magFilter: LinearFilter,
+        wrapS: ClampToEdgeWrapping,
+        wrapT: ClampToEdgeWrapping,
+        format: RGBAFormat,
+        type: FloatType,
+        depthBuffer: false,
+        stencilBuffer: false,
+      },
+      this.renderer,
+      "FullscreenPass",
+      false
+    );
+    return new WebGLRenderTarget(width, height, params);
+  }
+
   public setUniform(name: string, value: any) {
     if (!this.material) {
       throw new Error("FullscreenPass: must call init() first");
@@ -158,16 +175,7 @@ export class FullscreenPass implements Pass {
     if (this.outputTarget && this.opts.rtSize) {
       this.outputTarget.dispose();
 
-      this.outputTarget = new WebGLRenderTarget(width, height, {
-        minFilter: LinearFilter,
-        magFilter: LinearFilter,
-        wrapS: ClampToEdgeWrapping,
-        wrapT: ClampToEdgeWrapping,
-        format: RGBAFormat,
-        type: FloatType,
-        depthBuffer: false,
-        stencilBuffer: false,
-      });
+      this.outputTarget = this.createTarget(width, height);
 
       this.opts.rtSize.width = width;
       this.opts.rtSize.height = height;

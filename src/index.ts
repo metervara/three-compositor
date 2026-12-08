@@ -34,6 +34,7 @@ export { globalUniforms } from "./core/uniforms";
 export { PingPongBuffer } from "./utils/PingPongBuffer";
 export { blit } from "./utils/blit";
 export { createDataTexture } from "./utils/texture";
+export { supportsFloatLinear } from "./utils/floatTargets";
 export { computeTextureSize, createInstancedUvBuffer } from "./utils/particle";
 export {
   perlin2D,

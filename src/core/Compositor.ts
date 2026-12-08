@@ -45,7 +45,7 @@ export class Compositor {
   }
 
   createPingPong(name: string, width: number, height: number, options?: Partial<RenderTargetOptions>): PingPongBuffer {
-    const pingPong = new PingPongBuffer(width, height, options);
+    const pingPong = new PingPongBuffer(width, height, options, this.renderer);
     this.pingPongBuffers.set(name, pingPong);
 
     this.textureRegistry.set(`${name}_read`, pingPong.read.texture);

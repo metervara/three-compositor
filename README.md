@@ -152,6 +152,14 @@ compositor.renderPassByName("compute");
 compositor.swapPingPong("state");
 ```
 
+Ping-pong targets are `FloatType` with `NearestFilter` by default. State is read at texel centres, and iOS (every iPhone browser) can't linearly filter float textures: a float + linear texture reads as 0 there. If you need interpolated reads (advection, smooth trails), ask for them:
+
+```typescript
+compositor.createPingPong("dye", w, h, { minFilter: LinearFilter, magFilter: LinearFilter });
+```
+
+On devices without `OES_texture_float_linear` this falls back to `HalfFloatType` so filtering keeps working. Set `type` yourself to opt out of the fallback (a float + linear target then logs a warning on those devices). `supportsFloatLinear(renderer)` tells you which case you're in.
+
 ## Passes
 
 ### FullscreenPass
@@ -172,6 +180,8 @@ const pass = new FullscreenPass({
 });
 pass.init(info);
 ```
+
+An `rtSize` target is `FloatType` with `LinearFilter`, meant for post-processing (blur, bloom, up/down-sampling). On devices that can't filter floats (iOS) it becomes `HalfFloatType`. For texel-exact float data, pass a ping-pong `outputTarget` instead.
 
 ### ParticlePass
 
@@ -283,7 +293,8 @@ Then in your `.frag`/`.vert` files:
 // Texture helpers
 createDataTexture(width, height, pixelGenerator)
 computeTextureSize(particleCount)  // → { width, height }
-PingPongBuffer(width, height)
+PingPongBuffer(width, height, options?, renderer?)
+supportsFloatLinear(renderer)  // false on iOS: float textures need NearestFilter
 blit(renderer, source, target)
 
 // Position texture generators
